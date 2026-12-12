@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cotizador — Gestión de Presupuestos e Inventario</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- BARRA DE NAVEGACIÓN SUPERIOR -->
+    <header class="topbar no-imprimir">
+        <div class="topbar-inner">
+            <div class="brand-area">
+                <div class="brand-logo">◆</div>
+                <div>
+                    <div class="brand-title" id="tituloPortal">Cotizador</div>
+                    <div class="brand-subtitle">Gestión de Presupuestos e Inventario</div>
+                </div>
+            </div>
+
+            <div class="topbar-actions">
+                <!-- SOLO PARA MODO BORRADOR/DEMO (Al entregar a un cliente, se elimina esta línea) -->
+                <select id="selectorRubro" class="select-rubro" onchange="cambiarTemaRubro(this.value)" title="Vista previa según rubro">
+                    <option value="corporativo">Vista: Corporativo</option>
+                    <option value="construccion">Vista: Construcción</option>
+                    <option value="nicho">Vista: Ejecutivo / Nicho</option>
+                    <option value="operaciones">Vista: Industrial</option>
+                </select>
+
+                <span id="contadorSkus" class="badge-cloud">● Sincronizando...</span>
+                <button class="btn-toggle-admin" onclick="alternarPanelAdmin()">Administración</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- CINTA DE CONDICIONES COMERCIALES -->
+    <div class="promo-strip no-imprimir">
+        <div class="promo-inner" id="barraPromoTexto">
+            Despacho sin costo (5+ unidades o pedidos sobre $50.000) | 10% Descuento Volumen (sobre $200.000 Netos)
+        </div>
+    </div>
+
+    <main class="app-shell">
+        <!-- MEMBRETE EXCLUSIVO PARA DOCUMENTO PDF IMPRESO -->
+        <div class="solo-imprimir">
+            <div class="pdf-header">
+                <div>
+                    <h2 id="tituloDocumentoPDF" style="margin: 0; color: #0f172a; font-size: 20px;">COTIZACIÓN FORMAL</h2>
+                    <p id="encabezadoImpresionEmpresa" style="margin: 6px 0 0 0; font-size: 13px; color: #475569;">
+                        Proveedor: Distribuidora Industrial de Chile SpA | RUT: 76.543.210-K<br>
+                        Documento emitido electrónicamente con validez comercial por 5 días hábiles.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- MÓDULOS DE ADMINISTRACIÓN (LOGIN Y DASHBOARD GERENCIAL) -->
+        <section class="no-imprimir">
+            <div id="cajaLoginAdmin" class="panel-admin card-elevated" style="display: none;">
+                <div class="card-header-line">
+                    <h3>Acceso Restringido — Gerencia y Bodega</h3>
+                </div>
+                <p style="font-size: 13px; color: #475569; margin: 0 0 14px 0;">
+                    Ingresa tus credenciales corporativas para visualizar métricas comerciales y gestionar el inventario.
+                </p>
+
+                <div class="fila-admin">
+                    <div class="columna-admin">
+                        <label>Correo Corporativo</label>
+                        <input type="email" id="loginEmail" placeholder="gerencia@empresa.cl">
+                    </div>
+                    <div class="columna-admin">
+                        <label>Contraseña</label>
+                        <input type="password" id="loginPassword" placeholder="••••••••">
+                    </div>
+                </div>
+
+                <button class="btn-guardar-sku" onclick="iniciarSesionAdmin()">Iniciar Sesión</button>
+                <div id="alertaLogin" class="mensaje-alerta-admin"></div>
+            </div>
+
+            <div id="panelAdmin" class="panel-admin card-elevated" style="display: none;">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
+                    <div>
+                        <h3 style="margin: 0;">Panel Gerencial y Control de Inventario</h3>
+                        <div id="infoUsuarioLogueado" style="font-size: 12px; color: #16a34a; font-weight: 600; margin-top: 2px;"></div>
+                    </div>
+                    <button type="button" onclick="cerrarSesionAdmin()" class="btn-cerrar-sesion">
+                        Cerrar Sesión
+                    </button>
+                </div>
+
+                <!-- CAMBIO DE CONTRASEÑA PRIVADO DEL CLIENTE -->
+                <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; margin-bottom: 18px;">
+                    <div style="font-size: 12.5px; font-weight: 700; color: #0f172a; margin-bottom: 6px;">🔑 Seguridad de Cuenta — Actualizar Contraseña</div>
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        <input type="password" id="nuevaPasswordAdmin" placeholder="Escribe tu nueva contraseña (mín. 6 caracteres)" style="flex: 2; min-width: 200px; padding: 8px 10px; font-size: 13px;">
+                        <button type="button" onclick="cambiarContrasenaAdmin()" style="flex: 1; min-width: 140px; background: #0f172a; color: white; border: none; padding: 8px 12px; border-radius: 7px; font-size: 12.5px; font-weight: 600; cursor: pointer;">
+                            Actualizar Clave
+                        </button>
+                    </div>
+                    <div id="alertaPassword" style="font-size: 12px; margin-top: 6px;"></div>
+                </div>
+
+                <div id="dashboardGerencial" style="margin-bottom: 22px;"></div>
+
+                <hr class="divider">
+
+                <h4 style="margin: 0 0 12px 0; color: #0f172a; font-size: 15px;">Incorporar Nuevo Producto</h4>
+
+                <div class="fila-admin">
+                    <div class="columna-admin" style="flex: 2;">
+                        <label>Nombre del Producto</label>
+                        <input type="text" id="adminNombre" placeholder="Ej: Soldadora Inverter 200A">
+                    </div>
+                    <div class="columna-admin">
+                        <label>Valor Neto ($ CLP)</label>
+                        <input type="number" id="adminPrecio" placeholder="95000" min="1">
+                    </div>
+                    <div class="columna-admin">
+                        <label>Stock Inicial</label>
+                        <input type="number" id="adminStock" placeholder="15" min="1">
+                    </div>
+                </div>
+
+                <button class="btn-guardar-sku" onclick="crearNuevoProducto()">Registrar Producto</button>
+                <div id="alertaAdmin" class="mensaje-alerta-admin"></div>
+
+                <div id="tablaAdminBodega"></div>
+            </div>
+        </section>
+
+        <!-- WORKSPACE PRINCIPAL EN 2 COLUMNAS -->
+        <div class="workspace-grid">
+            
+            <!-- COLUMNA IZQUIERDA: CONFIGURACIÓN DE COTIZACIÓN -->
+            <section class="panel-operacion card-elevated no-imprimir">
+                <div class="section-badge">1. ANTECEDENTES DEL CLIENTE</div>
+                
+                <div class="fila-admin">
+                    <div class="columna-admin">
+                        <label>Razón Social o Cliente</label>
+                        <input type="text" id="inputEmpresa" placeholder="Ej: Inversiones del Sur Ltda." oninput="renderizarCarrito()">
+                    </div>
+                    <div class="columna-admin">
+                        <label>Condición Tributaria</label>
+                        <select id="selectorIVA" onchange="cambiarRegimenIVA()">
+                            <option value="0.19" selected>Afecta a IVA (19%)</option>
+                            <option value="0">Exenta de IVA (0%)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <hr class="divider">
+
+                <!-- COTIZACIÓN RÁPIDA POR TEXTO -->
+                <div class="quick-quote-box">
+                    <div class="quick-quote-header">
+                        <span>✍️ Cotización Rápida por Texto</span>
+                        <span class="pill-tag">Procesamiento Instantáneo</span>
+                    </div>
+                    <textarea id="textoWhatsAppEntrada" rows="2" placeholder="Describe o pega el requerimiento del cliente (ej: 3 cajas de tornillos y 1 compresor de aire)..."></textarea>
+                    <button type="button" onclick="procesarPedidoWhatsApp()" class="btn-quick-parse">
+                        Procesar Solicitud
+                    </button>
+                </div>
+
+                <hr class="divider">
+
+                <div class="section-badge">2. PRODUCTOS</div>
+
+                <label>Buscar Producto</label>
+                <input type="text" id="inputBuscador" class="input-buscador" placeholder="Escribe para filtrar por nombre..." oninput="filtrarCatalogo()">
+
+                <!-- LISTA INTERACTIVA VISUAL -->
+                <div id="listaVisualProductos" class="product-list"></div>
+
+                <div class="fila-admin" style="align-items: flex-end; margin-top: 12px;">
+                    <div class="columna-admin" style="flex: 1;">
+                        <label>Cantidad</label>
+                        <input type="number" id="inputCantidad" value="1" min="1">
+                    </div>
+                    <div class="columna-admin" style="flex: 3; display: flex; gap: 10px;">
+                        <button class="btn-agregar" onclick="agregarAlCarrito()">Agregar al Resumen</button>
+                        <button class="btn-limpiar" onclick="vaciarCarrito()">Limpiar</button>
+                    </div>
+                </div>
+
+                <div id="cajaAlerta" class="mensaje-alerta"></div>
+            </section>
+
+            <!-- COLUMNA DERECHA: RESUMEN DE COTIZACIÓN EN VIVO -->
+            <section class="panel-preview">
+                <div class="preview-header no-imprimir">
+                    <span>Resumen de Cotización</span>
+                    <span class="preview-hint">Borrador en vivo</span>
+                </div>
+
+                <div id="cajaCarrito" class="panel-carrito card-elevated">
+                    <div class="empty-state">
+                        <div style="font-size: 28px; margin-bottom: 8px; color: #94a3b8;">▤</div>
+                        <strong>Borrador de cotización listo</strong>
+                        <p style="margin: 4px 0 0 0; font-size: 13px; color: #64748b;">
+                            Selecciona productos a la izquierda o ingresa una solicitud rápida por texto para estructurar el presupuesto.
+                        </p>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- PIE DE FIRMA SOLO EN PDF IMPRESO -->
+        <div class="solo-imprimir" style="margin-top: 40px; text-align: center;">
+            <p style="font-size: 12px; color: #64748b;">
+                __________________________________________________<br>
+                Firma y Timbre de Aprobación — Departamento de Adquisiciones
+            </p>
+        </div>
+    </main>
+
+    <script src="app.js"></script>
+</body>
+</html>
