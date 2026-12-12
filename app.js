@@ -147,7 +147,7 @@ async function cargarCatalogoDesdeNube() {
         if (contador) {
             contador.textContent = "● Sin conexión";
         }
-        mostrarAlerta("cajaAlerta", "Error al conectar con la base de datos. Revisa tu conexión o F12 → Network.", "#dc2626");
+        mostrarAlerta("cajaAlerta", "Error de conexión con el servidor. Verifica tu internet e intenta nuevamente.", "#dc2626");
     }
 }
 
@@ -528,7 +528,7 @@ async function registrarCotizacionEnNube(subtotalNeto, totalFinal) {
             btn.disabled = false;
             btn.textContent = "Guardar en Historial";
         }
-        mostrarAlerta("cajaAlerta", "No se pudo registrar la cotización. Revisa F12 → Network.", "#dc2626");
+        mostrarAlerta("cajaAlerta", "No se pudo registrar la cotización. Intenta nuevamente en unos segundos.", "#dc2626");
     }
 }
 
@@ -845,7 +845,7 @@ async function crearNuevoProducto() {
         mostrarAlerta("alertaAdmin", `Producto "${nombre}" incorporado.`, "#16a34a");
     } catch (error) {
         console.error("Error POST:", error);
-        mostrarAlerta("alertaAdmin", "Error al registrar el producto. Verifica F12 → Network.", "#dc2626");
+        mostrarAlerta("alertaAdmin", "No se pudo registrar el producto. Intenta nuevamente en unos segundos.", "#dc2626");
     }
 }
 
@@ -880,7 +880,7 @@ async function actualizarProductoAdmin(id) {
         mostrarAlerta("alertaAdmin", `Producto #${id} actualizado.`, "#16a34a");
     } catch (error) {
         console.error("Error PATCH:", error);
-        mostrarAlerta("alertaAdmin", "Error al actualizar. Verifica F12 → Network.", "#dc2626");
+        mostrarAlerta("alertaAdmin", "No se pudo actualizar el producto. Intenta nuevamente.", "#dc2626");
     }
 }
 
@@ -910,7 +910,7 @@ async function eliminarProductoAdmin(id, nombre) {
         mostrarAlerta("alertaAdmin", `"${nombre}" eliminado del catálogo.`, "#475569");
     } catch (error) {
         console.error("Error DELETE:", error);
-        mostrarAlerta("alertaAdmin", "Error al eliminar. Verifica F12 → Network.", "#dc2626");
+        mostrarAlerta("alertaAdmin", "No se pudo eliminar el producto. Intenta nuevamente.", "#dc2626");
     }
 }
 
